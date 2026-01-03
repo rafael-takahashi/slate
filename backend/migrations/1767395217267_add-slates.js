@@ -7,6 +7,7 @@ export const up = (pgm) => {
     content: {
       type: "text",
       notNull: true,
+      default: "",
     },
     version: {
       type: "bigint",
