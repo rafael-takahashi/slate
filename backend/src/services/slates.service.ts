@@ -4,7 +4,7 @@ type UpdateSlateParams = {
   id: string;
   content: string;
   version: number;
-  isForced?: boolean;
+  isForced: boolean;
 };
 
 export const getSlate = async (id: string) => {
@@ -30,7 +30,7 @@ export const updateSlate = async ({
   id,
   content,
   version,
-  isForced = false,
+  isForced,
 }: UpdateSlateParams) => {
   const slate = await getSlateById(id);
 

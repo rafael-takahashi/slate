@@ -4,6 +4,7 @@ import {
   createSlate,
   updateSlate,
 } from "../services/slates.service";
+import { patchSlateSchema } from "../validation/slates.schema";
 
 const slatesRouter = Router();
 
@@ -37,11 +38,16 @@ slatesRouter.post("/:id", async (req, res, next) => {
 
 slatesRouter.patch("/:id", async (req, res, next) => {
   try {
-    const { content, version, isForced } = req.body;
+    const parsed = patchSlateSchema.safeParse(req.body);
 
-    if (typeof content !== "string" || typeof version !== "number") {
-      return res.status(400).json({ error: "invalid-payload" });
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "invalid-payload",
+        details: parsed.error.issues,
+      });
     }
+
+    const { content, version, isForced } = parsed.data;
 
     const result = await updateSlate({
       id: req.params.id,
