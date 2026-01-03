@@ -12,7 +12,7 @@ export const getSlate = async (id: string) => {
   return slate
     ? { ok: true, slate }
     : { ok: false, notFound: true };
-}
+};
 
 export const createSlate = async (id: string) => {
   try {
