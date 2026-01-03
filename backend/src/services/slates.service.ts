@@ -3,7 +3,7 @@ import { getSlateById, insertSlate, updateSlateById } from "../repositories/slat
 type UpdateSlateParams = {
   id: string;
   content: string;
-  version: number;
+  version: string;
   isForced: boolean;
 };
 
@@ -38,7 +38,7 @@ export const updateSlate = async ({
     return { ok: false, notFound: true };
   }
 
-  if (!isForced && slate.version !== version) {
+  if (!isForced && version !== slate.version) {
     return { ok: false, conflict: true };
   }
 
