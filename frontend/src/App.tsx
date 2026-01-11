@@ -1,6 +1,6 @@
 import { Routes, Route } from "react-router-dom";
-import EntryPage from "./pages/EntryPage";
-import SlatePage from "./pages/SlatePage";
+import { EntryPage } from "./pages/EntryPage";
+import { SlatePage } from "./pages/SlatePage";
 
 const App = () => {
   return (

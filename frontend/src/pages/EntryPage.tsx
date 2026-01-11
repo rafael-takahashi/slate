@@ -1,30 +1,9 @@
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { SettingsPopover } from "@/components/SettingsPopover";
 
-const EntryPage = () => {
-  const [slateId, setSlateId] = useState("");
-  const navigate = useNavigate();
-
-  const openSlate = () => {
-    const id = slateId.trim();
-    if (id) {
-      navigate(`/${id}`);
-    }
-  };
-
+export const EntryPage = () => {
   return (
     <main>
-      <h1>Slate</h1>
-
-      <input
-        value={slateId}
-        onChange={(e) => setSlateId(e.target.value)}
-        placeholder="slate id"
-      />
-
-      <button onClick={openSlate}>Open</button>
+      <SettingsPopover />
     </main>
-  );
-};
-
-export default EntryPage;
+  )
+}
