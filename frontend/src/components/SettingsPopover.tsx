@@ -7,8 +7,8 @@ export const SettingsPopover = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label="Settings">
-          <Settings />
+        <Button variant="ghost" size="icon" aria-label="Settings">
+          <Settings size={48} />
         </Button>
       </PopoverTrigger>
       <PopoverContent>
