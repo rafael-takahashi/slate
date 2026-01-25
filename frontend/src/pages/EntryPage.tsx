@@ -1,10 +1,10 @@
-import { SettingsPopover } from "@/components/SettingsPopover";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { SettingsPopover } from '@/components/SettingsPopover';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export const EntryPage = () => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [slateName, setSlateName] = useState("");
+  const [slateName, setSlateName] = useState('');
 
   const navigate = useNavigate();
 
@@ -13,11 +13,11 @@ export const EntryPage = () => {
       if (e.key === 'Enter' && slateName.length > 0) {
         navigate(`/${slateName}`);
       }
-      inputRef.current?.focus()
+      inputRef.current?.focus();
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [slateName]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [slateName, navigate]);
 
   return (
     <main className="min-h-screen flex flex-col">
@@ -30,9 +30,7 @@ export const EntryPage = () => {
 
         <div className="flex mt-24">
           <p>slate.com/</p>
-          <span>
-            {slateName || "\u00A0"}
-          </span>
+          <span>{slateName || '\u00A0'}</span>
 
           <input
             ref={inputRef}
@@ -47,5 +45,5 @@ export const EntryPage = () => {
         <p>Type a name and press Enter</p>
       </div>
     </main>
-  )
-}
+  );
+};
