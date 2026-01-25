@@ -1,15 +1,23 @@
 import { SettingsPopover } from "@/components/SettingsPopover";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const EntryPage = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [slateName, setSlateName] = useState("");
 
+  const navigate = useNavigate();
+
   useEffect(() => {
-    const handleKeyDown = () => inputRef.current?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && slateName.length > 0) {
+        navigate(`/${slateName}`);
+      }
+      inputRef.current?.focus()
+    };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [slateName]);
 
   return (
     <main className="min-h-screen flex flex-col">
