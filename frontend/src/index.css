@@ -185,7 +185,7 @@ input, textarea, select {
 .preview-clickable { cursor: text; min-height: 100%; }
 
 /* ---------------- Markdown ---------------- */
-.markdown { font-size: 16px; line-height: 1.5; color: var(--text); }
+.markdown { font-size: 16px; line-height: 1.5; color: var(--text); overflow-wrap: break-word; }
 .markdown > :first-child { margin-top: 0; }
 .markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 {
   font-family: var(--sans);
