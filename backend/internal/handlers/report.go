@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/rafael-takahashi/slate/backend/internal/middleware"
 	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 	"github.com/rafael-takahashi/slate/backend/internal/validate"
@@ -34,7 +33,7 @@ type reportRequest struct {
 }
 
 func (h *ReportHandler) Post(w http.ResponseWriter, r *http.Request) {
-	ip := middleware.ClientIP(r)
+	ip := ClientIP(r)
 	if !h.RL.Allow(ip) {
 		w.Header().Set("Retry-After", "12")
 		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")

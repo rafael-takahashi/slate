@@ -6,7 +6,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/rafael-takahashi/slate/backend/internal/middleware"
+	"github.com/go-chi/chi/v5"
+
 	"github.com/rafael-takahashi/slate/backend/internal/pow"
 	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
@@ -41,14 +42,14 @@ type writeResponse struct {
 }
 
 func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
-	ip := middleware.ClientIP(r)
+	ip := ClientIP(r)
 	if !h.ReadRL.Allow(ip) {
 		w.Header().Set("Retry-After", "1")
 		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
 		return
 	}
 
-	path, err := validate.NormalizePath(r.PathValue("path"))
+	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid path")
 		return
@@ -63,9 +64,9 @@ func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SlateHandler) Post(w http.ResponseWriter, r *http.Request) {
-	ip := middleware.ClientIP(r)
+	ip := ClientIP(r)
 
-	path, err := validate.NormalizePath(r.PathValue("path"))
+	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid path")
 		return

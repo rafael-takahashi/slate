@@ -10,10 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+
 	"github.com/rafael-takahashi/slate/backend/internal/config"
 	"github.com/rafael-takahashi/slate/backend/internal/db"
 	"github.com/rafael-takahashi/slate/backend/internal/handlers"
-	"github.com/rafael-takahashi/slate/backend/internal/middleware"
 	"github.com/rafael-takahashi/slate/backend/internal/pow"
 	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
@@ -56,20 +58,26 @@ func main() {
 	powH := &handlers.PoWHandler{PoW: powSvc}
 	adminH := &handlers.AdminHandler{Slates: slateRepo, Token: cfg.AdminToken}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/slate/{path...}", slateH.Get)
-	mux.HandleFunc("POST /api/slate/{path...}", slateH.Post)
-	mux.HandleFunc("GET /api/pow/challenge", powH.Challenge)
-	mux.HandleFunc("POST /api/report", reportH.Post)
-	mux.HandleFunc("POST /api/admin/takedown/{path...}", adminH.Takedown)
-	mux.HandleFunc("GET /robots.txt", handlers.Robots)
-	mux.HandleFunc("GET /healthz", handlers.Health)
+	r := chi.NewRouter()
 
-	handler := middleware.Recover(logger, middleware.Logger(logger, mux))
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(middleware.RequestLogger(&slogFormatter{logger: logger}))
+	r.Use(middleware.Recoverer)
+
+	r.Route("/api", func(r chi.Router) {
+		r.Get("/healthz", handlers.Health)
+		r.Get("/robots.txt", handlers.Robots)
+		r.Get("/slate/*", slateH.Get)
+		r.Post("/slate/*", slateH.Post)
+		r.Get("/pow/challenge", powH.Challenge)
+		r.Post("/report", reportH.Post)
+		r.Post("/admin/takedown/*", adminH.Takedown)
+	})
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           handler,
+		Handler:           r,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -91,4 +99,34 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown", "err", err)
 	}
+}
+
+type slogFormatter struct{ logger *slog.Logger }
+
+func (f *slogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
+	return &slogEntry{logger: f.logger, r: r}
+}
+
+type slogEntry struct {
+	logger *slog.Logger
+	r      *http.Request
+}
+
+func (e *slogEntry) Write(status, bytes int, _ http.Header, elapsed time.Duration, _ any) {
+	e.logger.Info("http",
+		"method", e.r.Method,
+		"path", e.r.URL.Path,
+		"status", status,
+		"bytes", bytes,
+		"ip", handlers.ClientIP(e.r),
+		"dur_ms", elapsed.Milliseconds(),
+	)
+}
+
+func (e *slogEntry) Panic(v any, stack []byte) {
+	e.logger.Error("panic",
+		"err", v,
+		"path", e.r.URL.Path,
+		"stack", string(stack),
+	)
 }

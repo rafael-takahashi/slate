@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 	"github.com/rafael-takahashi/slate/backend/internal/validate"
 )
@@ -27,7 +29,7 @@ func (h *AdminHandler) Takedown(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	path, err := validate.NormalizePath(r.PathValue("path"))
+	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid path")
 		return
