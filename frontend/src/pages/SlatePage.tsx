@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import TopBar, { type SaveState } from '../components/TopBar'
 import ConflictModal from '../components/ConflictModal'
 import ReportModal from '../components/ReportModal'
@@ -192,16 +192,19 @@ export default function SlatePage() {
     }
   }
 
-  // Flush on unload
+  // Block SPA navigation (links, nav()) when unsaved
+  const blocker = useBlocker(saveState !== 'saved')
+
+  // Block hard navigation (tab close, refresh, URL bar) when unsaved
   useEffect(() => {
-    const onBeforeUnload = () => {
-      if (debounceRef.current !== null && !inFlightRef.current) {
-        void performWrite()
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveState !== 'saved') {
+        e.preventDefault()
       }
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [performWrite])
+  }, [saveState])
 
   const previewHtml = useMemo(() => renderMarkdown(content), [content])
 
@@ -300,6 +303,17 @@ export default function SlatePage() {
         />
       )}
       {toast && <div className="toast">{toast}</div>}
+      {blocker.state === 'blocked' && (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <p>You have unsaved changes. Leave anyway?</p>
+            <div className="actions">
+              <button onClick={() => blocker.reset()}>Stay</button>
+              <button className="danger" onClick={() => blocker.proceed()}>Leave</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
