@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 
 	"github.com/rafael-takahashi/slate/backend/internal/config"
 	"github.com/rafael-takahashi/slate/backend/internal/db"
@@ -59,6 +60,11 @@ func main() {
 
 	r := chi.NewRouter()
 
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: cfg.AllowedOrigins,
+		AllowedMethods: []string{"GET", "POST", "OPTIONS"},
+		AllowedHeaders: []string{"Content-Type"},
+	}))
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.RequestLogger(&slogFormatter{logger: logger}))
@@ -66,9 +72,9 @@ func main() {
 
 	r.Get("/healthz", handlers.Health)
 	r.Get("/robots.txt", handlers.Robots)
-	r.Route("slate", func(r chi.Router) {
-		r.Get("/slate/*", slateH.Get)
-		r.Post("/slate/*", slateH.Post)
+	r.Route("/slate", func(r chi.Router) {
+		r.Get("/*", slateH.Get)
+		r.Post("/*", slateH.Post)
 	})
 	r.Get("/pow/challenge", powH.Challenge)
 	r.Post("/report", reportH.Post)

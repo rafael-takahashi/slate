@@ -104,29 +104,3 @@ func (r *SlateRepo) Write(ctx context.Context, path, content string, baseVersion
 	}
 	return newVersion, nil
 }
-
-func (r *SlateRepo) Takedown(ctx context.Context, path string) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	tag, err := tx.Exec(ctx,
-		`UPDATE slates SET content = $1, locked = TRUE, version = version + 1, updated_at = NOW() WHERE path = $2`,
-		TakedownNotice, path,
-	)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		_, err = tx.Exec(ctx,
-			`INSERT INTO slates (path, content, version, locked) VALUES ($1, $2, 1, TRUE)`,
-			path, TakedownNotice,
-		)
-		if err != nil {
-			return err
-		}
-	}
-	return tx.Commit(ctx)
-}
