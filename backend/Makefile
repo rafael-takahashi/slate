@@ -1,10 +1,10 @@
 .PHONY: run build tidy fmt vet test
 
 run:
-	go run ./cmd
+	go run ./cmd/api
 
 build:
-	go build -o bin/server ./cmd
+	go build -o bin/server ./cmd/api
 
 tidy:
 	go mod tidy

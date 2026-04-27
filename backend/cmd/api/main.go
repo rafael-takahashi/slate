@@ -56,7 +56,6 @@ func main() {
 	slateH := &handlers.SlateHandler{Slates: slateRepo, PoW: powSvc, WriteRL: writeRL, ReadRL: readRL}
 	reportH := &handlers.ReportHandler{Reports: reportRepo, RL: reportRL}
 	powH := &handlers.PoWHandler{PoW: powSvc}
-	adminH := &handlers.AdminHandler{Slates: slateRepo, Token: cfg.AdminToken}
 
 	r := chi.NewRouter()
 
@@ -65,15 +64,14 @@ func main() {
 	r.Use(middleware.RequestLogger(&slogFormatter{logger: logger}))
 	r.Use(middleware.Recoverer)
 
-	r.Route("/api", func(r chi.Router) {
-		r.Get("/healthz", handlers.Health)
-		r.Get("/robots.txt", handlers.Robots)
+	r.Get("/healthz", handlers.Health)
+	r.Get("/robots.txt", handlers.Robots)
+	r.Route("slate", func(r chi.Router) {
 		r.Get("/slate/*", slateH.Get)
 		r.Post("/slate/*", slateH.Post)
-		r.Get("/pow/challenge", powH.Challenge)
-		r.Post("/report", reportH.Post)
-		r.Post("/admin/takedown/*", adminH.Takedown)
 	})
+	r.Get("/pow/challenge", powH.Challenge)
+	r.Post("/report", reportH.Post)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
@@ -101,6 +99,7 @@ func main() {
 	}
 }
 
+// Do we need this? extract to internal if necessary
 type slogFormatter struct{ logger *slog.Logger }
 
 func (f *slogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {

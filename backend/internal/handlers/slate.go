@@ -1,10 +1,11 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
+
+	"encoding/json"
 
 	"github.com/go-chi/chi/v5"
 
@@ -20,10 +21,10 @@ const (
 )
 
 type SlateHandler struct {
-	Slates    *storage.SlateRepo
-	PoW       *pow.Service
-	WriteRL   *ratelimit.Limiter
-	ReadRL    *ratelimit.Limiter
+	Slates  *storage.SlateRepo
+	PoW     *pow.Service
+	WriteRL *ratelimit.Limiter
+	ReadRL  *ratelimit.Limiter
 }
 
 type slateResponse struct {
@@ -42,7 +43,7 @@ type writeResponse struct {
 }
 
 func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
-	ip := ClientIP(r)
+	ip := r.RemoteAddr
 	if !h.ReadRL.Allow(ip) {
 		w.Header().Set("Retry-After", "1")
 		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
@@ -64,7 +65,7 @@ func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SlateHandler) Post(w http.ResponseWriter, r *http.Request) {
-	ip := ClientIP(r)
+	ip := r.RemoteAddr
 
 	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
