@@ -75,6 +75,7 @@ export default function SlatePage() {
 
   const performWrite = useCallback(async (overrideVersion?: number) => {
     if (locked) return
+    if (utf8Bytes(latestContentRef.current) > MAX_BYTES) return
     inFlightRef.current = true
     setSaveState('saving')
     const body = latestContentRef.current
@@ -154,6 +155,14 @@ export default function SlatePage() {
     setContent(v)
     latestContentRef.current = v
     if (locked || conflictOpen) return
+    if (utf8Bytes(v) > MAX_BYTES) {
+      if (debounceRef.current !== null) {
+        clearTimeout(debounceRef.current)
+        debounceRef.current = null
+      }
+      setSaveState('unsaved')
+      return
+    }
     setSaveState('unsaved')
     scheduleSave()
   }
@@ -214,6 +223,7 @@ export default function SlatePage() {
   }
 
   const bytes = utf8Bytes(content)
+  const limitExceeded = bytes > MAX_BYTES
   const showSizeBanner = bytes >= WARN_BYTES
 
   const editorReadOnly = conflictOpen || locked
@@ -228,7 +238,11 @@ export default function SlatePage() {
         onReport={() => setReportOpen(true)}
       />
       {showSizeBanner && (
-        <div className="banner">Approaching the 100 KB limit ({(bytes / 1024).toFixed(1)} KB).</div>
+        <div className="banner">
+          {limitExceeded
+            ? `100 KB limit exceeded (${(bytes / 1024).toFixed(1)} KB). Content will not be saved until reduced.`
+            : `Approaching the 100 KB limit (${(bytes / 1024).toFixed(1)} KB).`}
+        </div>
       )}
       {locked && <div className="banner">This page has been locked by an administrator.</div>}
       {!loaded ? (
