@@ -9,7 +9,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/rafael-takahashi/slate/backend/internal/pow"
 	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 	"github.com/rafael-takahashi/slate/backend/internal/validate"
@@ -22,7 +21,6 @@ const (
 
 type SlateHandler struct {
 	Slates  *storage.SlateRepo
-	PoW     *pow.Service
 	WriteRL *ratelimit.Limiter
 	ReadRL  *ratelimit.Limiter
 }
@@ -35,7 +33,6 @@ type slateResponse struct {
 type writeRequest struct {
 	Content     string `json:"content"`
 	BaseVersion int    `json:"base_version"`
-	PoW         string `json:"pow"`
 }
 
 type writeResponse struct {
@@ -82,11 +79,6 @@ func (h *SlateHandler) Post(w http.ResponseWriter, r *http.Request) {
 	var req writeRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid json")
-		return
-	}
-
-	if err := h.PoW.Verify(req.PoW, path); err != nil {
-		writeError(w, http.StatusForbidden, "invalid pow: "+err.Error())
 		return
 	}
 

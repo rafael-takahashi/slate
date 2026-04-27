@@ -4,7 +4,6 @@ import TopBar, { type SaveState } from '../components/TopBar'
 import ConflictModal from '../components/ConflictModal'
 import ReportModal from '../components/ReportModal'
 import { getSlate, postSlate } from '../lib/api'
-import { computePow } from '../lib/pow'
 import { renderMarkdown } from '../lib/markdown'
 import { isValidPath, normalizePath } from '../lib/path'
 import { useTheme } from '../hooks/useTheme'
@@ -82,8 +81,7 @@ export default function SlatePage() {
     const baseVersion = overrideVersion ?? versionRef.current
     let result: WriteResult
     try {
-      const pow = await computePow(path)
-      result = await postSlate(path, body, baseVersion, pow)
+      result = await postSlate(path, body, baseVersion)
     } catch (e) {
       inFlightRef.current = false
       setSaveState('unsaved')
@@ -124,11 +122,6 @@ export default function SlatePage() {
     if (result.kind === 'rate_limited') {
       setSaveState('unsaved')
       showToast(`Rate limited. Retry in ${result.retryAfter ?? '?'}s.`)
-      return
-    }
-    if (result.kind === 'forbidden') {
-      setSaveState('unsaved')
-      showToast('Write rejected (PoW failed).')
       return
     }
     setSaveState('unsaved')

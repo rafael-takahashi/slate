@@ -11,13 +11,7 @@ export type WriteResult =
   | { kind: 'locked' }
   | { kind: 'rate_limited'; retryAfter?: number }
   | { kind: 'too_large' }
-  | { kind: 'forbidden' }
   | { kind: 'error'; status: number; message: string }
-
-export interface PowChallenge {
-  challenge: string
-  difficulty: number
-}
 
 const API = import.meta.env.VITE_API_URL ?? ''
 
@@ -27,22 +21,15 @@ export async function getSlate(path: string): Promise<SlateData> {
   return r.json()
 }
 
-export async function getPowChallenge(): Promise<PowChallenge> {
-  const r = await fetch(`${API}/pow/challenge`)
-  if (!r.ok) throw new Error(`PoW challenge failed: ${r.status}`)
-  return r.json()
-}
-
 export async function postSlate(
   path: string,
   content: string,
   baseVersion: number,
-  pow: string,
 ): Promise<WriteResult> {
   const r = await fetch(`${API}/slate/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content, base_version: baseVersion, pow }),
+    body: JSON.stringify({ content, base_version: baseVersion }),
   })
   if (r.status === 200) {
     const j = (await r.json()) as WriteOk
@@ -54,7 +41,6 @@ export async function postSlate(
   }
   if (r.status === 423) return { kind: 'locked' }
   if (r.status === 413) return { kind: 'too_large' }
-  if (r.status === 403) return { kind: 'forbidden' }
   if (r.status === 429) {
     const ra = r.headers.get('Retry-After')
     return { kind: 'rate_limited', retryAfter: ra ? parseInt(ra, 10) : undefined }
