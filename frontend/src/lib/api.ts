@@ -19,7 +19,7 @@ export interface PowChallenge {
   difficulty: number
 }
 
-const API = '/api'
+const API = import.meta.env.VITE_API_URL ?? ''
 
 export async function getSlate(path: string): Promise<SlateData> {
   const r = await fetch(`${API}/slate/${path}`)

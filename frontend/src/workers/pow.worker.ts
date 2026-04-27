@@ -28,7 +28,7 @@ function leadingZeroBits(bytes: Uint8Array): number {
 
 self.onmessage = async (e: MessageEvent<PowJob>) => {
   const { challenge, path, difficulty } = e.data
-  let nonce = 0
+  let nonce = Math.floor(Math.random() * 2 ** 32)
   for (;;) {
     const h = await sha256(challenge + path + nonce)
     if (leadingZeroBits(h) >= difficulty) {
