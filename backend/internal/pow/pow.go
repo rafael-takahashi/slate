@@ -1,9 +1,3 @@
-// Package pow implements a hashcash-style proof-of-work challenge.
-//
-// Server publishes a random hex challenge, rotated every 10 minutes; the two
-// most recent challenges remain valid (covering rotation boundaries). Clients
-// find a nonce such that sha256(challenge || path || nonce) has `difficulty`
-// leading zero bits. Verified tokens are cached in an LRU to prevent replay.
 package pow
 
 import (
@@ -25,17 +19,17 @@ const (
 )
 
 var (
-	ErrInvalidToken    = errors.New("invalid pow token")
-	ErrUnknownChall    = errors.New("unknown or expired challenge")
-	ErrInsufficient    = errors.New("insufficient pow difficulty")
-	ErrReplay          = errors.New("pow token already used")
+	ErrInvalidToken = errors.New("invalid pow token")
+	ErrUnknownChall = errors.New("unknown or expired challenge")
+	ErrInsufficient = errors.New("insufficient pow difficulty")
+	ErrReplay       = errors.New("pow token already used")
 )
 
 type Service struct {
 	difficulty int
 
 	mu         sync.Mutex
-	active     []string // newest first; len <= keepActive
+	active     []string
 	lastRotate time.Time
 
 	replay *lru
@@ -52,7 +46,6 @@ func New(difficulty int) *Service {
 
 func (s *Service) Difficulty() int { return s.difficulty }
 
-// Challenge returns the current (newest) challenge, rotating if due.
 func (s *Service) Challenge() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -62,8 +55,6 @@ func (s *Service) Challenge() string {
 	return s.active[0]
 }
 
-// Verify checks token (`challenge:nonce`) against difficulty for the given
-// path, ensures the challenge is active, and rejects replays.
 func (s *Service) Verify(token, path string) error {
 	parts := strings.SplitN(token, ":", 2)
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
@@ -114,7 +105,7 @@ func (s *Service) rotate() {
 func randomHex(n int) string {
 	b := make([]byte, n)
 	if _, err := rand.Read(b); err != nil {
-		panic(err) // crypto/rand failure is unrecoverable
+		panic(err)
 	}
 	return hex.EncodeToString(b)
 }
@@ -137,8 +128,6 @@ func leadingZeroBits(b []byte) int {
 	}
 	return n
 }
-
-// --- minimal LRU (string set) ---
 
 type lru struct {
 	cap   int

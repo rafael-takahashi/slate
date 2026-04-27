@@ -99,7 +99,6 @@ func main() {
 	}
 }
 
-// Do we need this? extract to internal if necessary
 type slogFormatter struct{ logger *slog.Logger }
 
 func (f *slogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {

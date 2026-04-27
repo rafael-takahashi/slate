@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	maxContentBytes = 100 * 1024 // 100 KB hard cap, per spec 3.3
+	maxContentBytes = 100 * 1024
 	maxBodyBytes    = maxContentBytes + 4096
 )
 

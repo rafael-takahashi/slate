@@ -1,6 +1,3 @@
-// Package ratelimit provides a per-IP token-bucket limiter.
-//
-// In-memory; for v1 single-instance deploys. Move to Redis if scaled out.
 package ratelimit
 
 import (
@@ -11,7 +8,6 @@ import (
 )
 
 type Spec struct {
-	// PerMinute = sustained rate; Burst = bucket size.
 	PerMinute int
 	Burst     int
 }
@@ -37,7 +33,6 @@ func New(spec Spec) *Limiter {
 	return l
 }
 
-// Allow consumes one token for the given key (typically an IP).
 func (l *Limiter) Allow(key string) bool {
 	l.mu.Lock()
 	e, ok := l.buckets[key]

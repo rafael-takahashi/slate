@@ -8,13 +8,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TakedownNotice is the fixed body written by the admin kill switch.
 const TakedownNotice = "This page has been removed."
 
 var (
-	ErrLocked    = errors.New("slate is locked")
-	ErrConflict  = errors.New("version conflict")
-	ErrBadBase   = errors.New("base_version ahead of current")
+	ErrLocked   = errors.New("slate is locked")
+	ErrConflict = errors.New("version conflict")
+	ErrBadBase  = errors.New("base_version ahead of current")
 )
 
 type Slate struct {
@@ -32,8 +31,6 @@ func NewSlateRepo(pool *pgxpool.Pool) *SlateRepo {
 	return &SlateRepo{pool: pool}
 }
 
-// GetOrCreate returns the slate at path, creating an empty row if missing.
-// "First read claims the path" per spec section 2.7.
 func (r *SlateRepo) GetOrCreate(ctx context.Context, path string) (Slate, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -52,7 +49,6 @@ func (r *SlateRepo) GetOrCreate(ctx context.Context, path string) (Slate, error)
 		if err != nil {
 			return Slate{}, err
 		}
-		// Re-read in case of concurrent creation winning the race.
 		err = tx.QueryRow(ctx,
 			`SELECT content, version, locked FROM slates WHERE path = $1`, path,
 		).Scan(&s.Content, &s.Version, &s.Locked)
@@ -63,12 +59,6 @@ func (r *SlateRepo) GetOrCreate(ctx context.Context, path string) (Slate, error)
 	return s, tx.Commit(ctx)
 }
 
-// Write applies optimistic-concurrency update against baseVersion.
-// Returns the new version on success. Possible errors:
-//   - ErrLocked: row marked locked (admin takedown). Caller responds 423.
-//   - ErrBadBase: baseVersion > current. Caller responds 400.
-//   - ErrConflict: baseVersion < current. Caller responds 409 with current state;
-//     use Get to fetch it.
 func (r *SlateRepo) Write(ctx context.Context, path, content string, baseVersion int) (newVersion int, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -115,7 +105,6 @@ func (r *SlateRepo) Write(ctx context.Context, path, content string, baseVersion
 	return newVersion, nil
 }
 
-// Takedown sets a fixed notice and locks the row. Idempotent.
 func (r *SlateRepo) Takedown(ctx context.Context, path string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {

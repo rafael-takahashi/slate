@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//go:embed migrations/*.sql
 var migrationsFS embed.FS
 
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
@@ -24,8 +23,6 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// Migrate applies every embedded *.sql file in lexical order. Each file runs in
-// its own transaction. Idempotent because all DDL uses IF NOT EXISTS.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	entries, err := migrationsFS.ReadDir("migrations")
 	if err != nil {
