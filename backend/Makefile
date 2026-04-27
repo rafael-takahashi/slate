@@ -1,19 +1,19 @@
-.PHONY: run build tidy test fmt vet
+.PHONY: run build tidy fmt vet test
 
 run:
-	go run ./cmd/server
+	go run ./cmd
 
 build:
-	go build -o bin/server ./cmd/server
+	go build -o bin/server ./cmd
 
 tidy:
 	go mod tidy
-
-test:
-	go test ./...
 
 fmt:
 	go fmt ./...
 
 vet:
 	go vet ./...
+
+test:
+	go test ./...
