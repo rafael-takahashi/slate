@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -10,6 +11,10 @@ import (
 )
 
 const maxReportContextChars = 500
+
+type ReportStore interface {
+	Insert(ctx context.Context, r storage.Report) error
+}
 
 var validCategories = map[string]struct{}{
 	"spam":       {},
@@ -21,7 +26,7 @@ var validCategories = map[string]struct{}{
 }
 
 type ReportHandler struct {
-	Reports *storage.ReportRepo
+	Reports ReportStore
 }
 
 type reportRequest struct {

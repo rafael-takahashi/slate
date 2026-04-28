@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -18,8 +19,13 @@ const (
 	maxBodyBytes    = maxContentBytes + 4096
 )
 
+type SlateStore interface {
+	GetOrCreate(ctx context.Context, path string) (storage.Slate, error)
+	Write(ctx context.Context, path, content string, baseVersion int) (int, error)
+}
+
 type SlateHandler struct {
-	Slates *storage.SlateRepo
+	Slates SlateStore
 }
 
 type slateResponse struct {
