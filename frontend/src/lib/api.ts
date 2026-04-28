@@ -13,7 +13,7 @@ export type WriteResult =
   | { kind: 'too_large' }
   | { kind: 'error'; status: number; message: string }
 
-const API = import.meta.env.VITE_API_URL ?? ''
+const API = import.meta.env.VITE_API_URL ?? '/api'
 
 export async function getSlate(path: string): Promise<SlateData> {
   const r = await fetch(`${API}/slate/${path}`)
