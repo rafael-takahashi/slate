@@ -17,7 +17,6 @@ import (
 	"github.com/rafael-takahashi/slate/backend/internal/config"
 	"github.com/rafael-takahashi/slate/backend/internal/db"
 	"github.com/rafael-takahashi/slate/backend/internal/handlers"
-	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 )
 
@@ -48,12 +47,8 @@ func main() {
 	slateRepo := storage.NewSlateRepo(pool)
 	reportRepo := storage.NewReportRepo(pool)
 
-	writeRL := ratelimit.New(ratelimit.Spec{PerMinute: 30, Burst: 10})
-	readRL := ratelimit.New(ratelimit.Spec{PerMinute: 300, Burst: 50})
-	reportRL := ratelimit.New(ratelimit.Spec{PerMinute: 5, Burst: 5})
-
-	slateH := &handlers.SlateHandler{Slates: slateRepo, WriteRL: writeRL, ReadRL: readRL}
-	reportH := &handlers.ReportHandler{Reports: reportRepo, RL: reportRL}
+	slateH := &handlers.SlateHandler{Slates: slateRepo}
+	reportH := &handlers.ReportHandler{Reports: reportRepo}
 
 	r := chi.NewRouter()
 

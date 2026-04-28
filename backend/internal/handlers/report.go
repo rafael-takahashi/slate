@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 	"github.com/rafael-takahashi/slate/backend/internal/validate"
 )
@@ -23,7 +22,6 @@ var validCategories = map[string]struct{}{
 
 type ReportHandler struct {
 	Reports *storage.ReportRepo
-	RL      *ratelimit.Limiter
 }
 
 type reportRequest struct {
@@ -34,11 +32,6 @@ type reportRequest struct {
 
 func (h *ReportHandler) Post(w http.ResponseWriter, r *http.Request) {
 	ip := ClientIP(r)
-	if !h.RL.Allow(ip) {
-		w.Header().Set("Retry-After", "12")
-		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
-		return
-	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	raw, err := io.ReadAll(r.Body)

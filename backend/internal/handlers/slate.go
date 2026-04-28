@@ -9,7 +9,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/rafael-takahashi/slate/backend/internal/ratelimit"
 	"github.com/rafael-takahashi/slate/backend/internal/storage"
 	"github.com/rafael-takahashi/slate/backend/internal/validate"
 )
@@ -20,9 +19,7 @@ const (
 )
 
 type SlateHandler struct {
-	Slates  *storage.SlateRepo
-	WriteRL *ratelimit.Limiter
-	ReadRL  *ratelimit.Limiter
+	Slates *storage.SlateRepo
 }
 
 type slateResponse struct {
@@ -40,13 +37,6 @@ type writeResponse struct {
 }
 
 func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
-	ip := r.RemoteAddr
-	if !h.ReadRL.Allow(ip) {
-		w.Header().Set("Retry-After", "1")
-		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
-		return
-	}
-
 	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid path")
@@ -62,8 +52,6 @@ func (h *SlateHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SlateHandler) Post(w http.ResponseWriter, r *http.Request) {
-	ip := r.RemoteAddr
-
 	path, err := validate.NormalizePath(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid path")
@@ -79,12 +67,6 @@ func (h *SlateHandler) Post(w http.ResponseWriter, r *http.Request) {
 	var req writeRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid json")
-		return
-	}
-
-	if !h.WriteRL.Allow(ip) {
-		w.Header().Set("Retry-After", "2")
-		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
 		return
 	}
 
