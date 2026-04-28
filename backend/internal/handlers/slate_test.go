@@ -162,7 +162,6 @@ func TestSlatePost_BodyTooLarge(t *testing.T) {
 }
 
 func TestSlatePost_ContentTooLarge(t *testing.T) {
-	// Body within maxBodyBytes but content field > maxContentBytes.
 	content := strings.Repeat("a", maxContentBytes+1)
 	body, _ := json.Marshal(writeRequest{Content: content, BaseVersion: 0})
 	rr := httptest.NewRecorder()

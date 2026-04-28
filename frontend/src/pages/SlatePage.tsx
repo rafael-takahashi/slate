@@ -54,7 +54,6 @@ export default function SlatePage() {
   const loaded = loadedPath === path
   const error = fetchError?.path === path ? fetchError.message : null
 
-  // Validate path / load
   useEffect(() => {
     if (!isValidPath(path)) return
     let cancelled = false
@@ -95,7 +94,6 @@ export default function SlatePage() {
       versionRef.current = result.version
       if (latestContentRef.current !== body || dirtyRef.current) {
         dirtyRef.current = false
-        // newer changes pending — fire again
         void performWriteRef.current?.()
       } else {
         setSaveState('saved')
@@ -160,7 +158,6 @@ export default function SlatePage() {
     scheduleSave()
   }
 
-  // Conflict handlers
   const onDiscard = () => {
     const srv = conflictServerRef.current
     if (!srv) return
@@ -179,16 +176,13 @@ export default function SlatePage() {
     await performWrite(srv.version)
     setConflictBusy(false)
     if (!conflictServerRef.current || conflictServerRef.current === srv) {
-      // success path resets state via performWrite (saveState=saved)
       conflictServerRef.current = null
       setConflictOpen(false)
     }
   }
 
-  // Block SPA navigation (links, nav()) when unsaved
   const blocker = useBlocker(saveState !== 'saved')
 
-  // Block hard navigation (tab close, refresh, URL bar) when unsaved
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (saveState !== 'saved') {
