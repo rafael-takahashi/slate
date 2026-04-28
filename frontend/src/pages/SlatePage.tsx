@@ -250,6 +250,7 @@ export default function SlatePage() {
               ref={editorRef}
               value={content}
               onChange={(e) => onChange(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur() }}
               readOnly={editorReadOnly}
               placeholder="## Title&#10;Write markdown…"
               spellCheck={false}
@@ -269,6 +270,7 @@ export default function SlatePage() {
                 value={content}
                 onChange={(e) => onChange(e.target.value)}
                 onBlur={() => setEditing(false)}
+                onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur() }}
                 readOnly={editorReadOnly}
                 placeholder="## Title&#10;Write markdown…"
                 spellCheck={false}
