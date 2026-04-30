@@ -9,7 +9,7 @@ import (
 )
 
 type Config struct {
-	HTTPAddr       string
+	Port           string
 	DatabaseURL    string
 	AllowedOrigins []string
 }
@@ -18,7 +18,7 @@ func Load() (*Config, error) {
 	_ = godotenv.Load()
 
 	c := &Config{
-		HTTPAddr:       getenv("HTTP_ADDR", ":8080"),
+		Port:           ":" + getenv("PORT", "8080"),
 		DatabaseURL:    os.Getenv("DATABASE_URL"),
 		AllowedOrigins: strings.Split(getenv("ALLOWED_ORIGINS", "http://localhost:5173"), ","),
 	}

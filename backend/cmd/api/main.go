@@ -71,7 +71,7 @@ func main() {
 	r.Post("/report", reportH.Post)
 
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
+		Addr:              cfg.Port,
 		Handler:           r,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
@@ -80,7 +80,7 @@ func main() {
 	}
 
 	go func() {
-		logger.Info("listening", "addr", cfg.HTTPAddr)
+		logger.Info("listening", "addr", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("listen", "err", err)
 			cancel()
