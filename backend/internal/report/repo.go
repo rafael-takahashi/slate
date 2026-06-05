@@ -6,7 +6,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// PostgresRepo is the Postgres-backed Store.
 type PostgresRepo struct {
 	pool *pgxpool.Pool
 }

@@ -27,8 +27,6 @@ func (f *fakeStore) Insert(ctx context.Context, r Report) error {
 
 func postReport(body string) *http.Request {
 	req := httptest.NewRequest("POST", "/report", strings.NewReader(body))
-	// The server listens on a Unix socket; the client IP arrives via the
-	// X-Forwarded-For header set by nginx.
 	req.Header.Set("X-Forwarded-For", "1.2.3.4")
 	req.Header.Set("Content-Type", "application/json")
 	return req

@@ -9,12 +9,10 @@ import (
 	"github.com/rafael-takahashi/slate/backend/internal/slate"
 )
 
-// Store is the persistence the handler needs.
 type Store interface {
 	Insert(ctx context.Context, r Report) error
 }
 
-// Handler serves the abuse-report endpoint.
 type Handler struct {
 	Store Store
 }

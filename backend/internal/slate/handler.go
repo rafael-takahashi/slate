@@ -8,19 +8,13 @@ import (
 	"net/http"
 )
 
-// maxBodyBytes bounds the raw request body. JSON string escaping can expand a
-// character up to 6 bytes (\uXXXX), so the body ceiling is sized well above
-// MaxContentBytes to avoid rejecting legitimate max-size content before the
-// decoded-length check runs.
 const maxBodyBytes = 6*MaxContentBytes + 1024
 
-// Store is the persistence the handler needs.
 type Store interface {
 	Get(ctx context.Context, path Path) (Slate, error)
 	Write(ctx context.Context, path Path, content string, baseVersion int) (int, error)
 }
 
-// Handler serves the slate HTTP endpoints.
 type Handler struct {
 	Store Store
 }
@@ -48,7 +42,6 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 
 	s, err := h.Store.Get(r.Context(), path)
 	if errors.Is(err, ErrNotFound) {
-		// Reads never create rows; an unwritten path is an empty slate.
 		s = Slate{}
 	} else if err != nil {
 		http.Error(w, "storage error", http.StatusInternalServerError)

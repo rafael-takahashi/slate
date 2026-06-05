@@ -79,8 +79,6 @@ func TestGet_OK(t *testing.T) {
 	}
 }
 
-// TestGet_NotFoundIsEmpty is the security fix: a read of an unwritten path
-// returns an empty slate and must never trigger a write/insert.
 func TestGet_NotFoundIsEmpty(t *testing.T) {
 	fake := &fakeStore{
 		getFn: func(ctx context.Context, path Path) (Slate, error) {

@@ -49,16 +49,8 @@ func main() {
 	mux.HandleFunc("POST /slate/{path...}", slateH.Post)
 	mux.HandleFunc("POST /report", reportH.Post)
 
-	// nginx owns TLS, the same-origin frontend, edge rate limiting, access
-	// logging, and security headers, and reaches this server over a Unix socket
-	// (the socket's permissions are the trust boundary; the client IP comes from
-	// the X-Forwarded-For header nginx sets). The only middleware the app needs
-	// is panic recovery.
 	handler := recoverer(logger)(mux)
 
-	// Listen on a Unix domain socket (no TCP). Remove any stale socket left by a
-	// previous crash, then restrict it to the owner+group so only nginx (in the
-	// same group) can connect.
 	_ = os.Remove(cfg.SocketPath)
 	ln, err := net.Listen("unix", cfg.SocketPath)
 	if err != nil {

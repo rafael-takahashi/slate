@@ -11,7 +11,7 @@ import (
 // to inspect (r.RemoteAddr is the socket name, not an address). The socket's
 // filesystem permissions are the trust boundary: anything arriving on it came
 // from nginx, which sets X-Forwarded-For to the real client address. We take the
-// rightmost entry — the hop the proxy itself attached — so a client cannot
+// rightmost entry, the hop the proxy itself attached, so a client cannot
 // smuggle a spoofed value by sending its own X-Forwarded-For. Returns "" when
 // the header is absent (e.g. a direct socket probe).
 func clientIP(r *http.Request) string {
