@@ -52,7 +52,10 @@ func main() {
 
 	handler := middleware.Recoverer(logger)(mux)
 
-	_ = os.Remove(cfg.SocketPath)
+	if err := os.Remove(cfg.SocketPath); err != nil && !os.IsNotExist(err) {
+		logger.Error("remove socket", "err", err)
+		os.Exit(1)
+	}
 	ln, err := net.Listen("unix", cfg.SocketPath)
 	if err != nil {
 		logger.Error("listen", "err", err, "socket", cfg.SocketPath)
