@@ -1,4 +1,4 @@
-package validate
+package slate
 
 import (
 	"errors"
@@ -6,14 +6,14 @@ import (
 	"testing"
 )
 
-func TestNormalizePath(t *testing.T) {
+func TestParsePath(t *testing.T) {
 	max := strings.Repeat("a", 100)
 	tooLong := strings.Repeat("a", 101)
 
 	cases := []struct {
 		name    string
 		in      string
-		want    string
+		want    Path
 		wantErr bool
 	}{
 		{"simple", "foo", "foo", false},
@@ -21,7 +21,7 @@ func TestNormalizePath(t *testing.T) {
 		{"mixed chars", "a_b-c/d_1", "a_b-c/d_1", false},
 		{"underscore only", "_", "_", false},
 		{"hyphen only", "-", "-", false},
-		{"max length", max, max, false},
+		{"max length", max, Path(max), false},
 		{"trim leading slash", "/foo", "foo", false},
 		{"trim trailing slash", "foo/", "foo", false},
 		{"trim both", "/foo/bar/", "foo/bar", false},
@@ -41,7 +41,7 @@ func TestNormalizePath(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := NormalizePath(tc.in)
+			got, err := ParsePath(tc.in)
 			if tc.wantErr {
 				if !errors.Is(err, ErrInvalidPath) {
 					t.Fatalf("want ErrInvalidPath, got %v", err)

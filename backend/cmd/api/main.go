@@ -4,20 +4,17 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
-
 	"github.com/rafael-takahashi/slate/backend/internal/config"
 	"github.com/rafael-takahashi/slate/backend/internal/db"
-	"github.com/rafael-takahashi/slate/backend/internal/handlers"
-	"github.com/rafael-takahashi/slate/backend/internal/storage"
+	"github.com/rafael-takahashi/slate/backend/internal/report"
+	"github.com/rafael-takahashi/slate/backend/internal/slate"
 )
 
 func main() {
@@ -44,35 +41,37 @@ func main() {
 		os.Exit(1)
 	}
 
-	slateRepo := storage.NewSlateRepo(pool)
-	reportRepo := storage.NewReportRepo(pool)
+	slateH := &slate.Handler{Store: slate.NewPostgresRepo(pool)}
+	reportH := &report.Handler{Store: report.NewPostgresRepo(pool)}
 
-	slateH := &handlers.SlateHandler{Slates: slateRepo}
-	reportH := &handlers.ReportHandler{Reports: reportRepo}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /slate/{path...}", slateH.Get)
+	mux.HandleFunc("POST /slate/{path...}", slateH.Post)
+	mux.HandleFunc("POST /report", reportH.Post)
 
-	r := chi.NewRouter()
+	// nginx owns TLS, the same-origin frontend, edge rate limiting, access
+	// logging, and security headers, and reaches this server over a Unix socket
+	// (the socket's permissions are the trust boundary; the client IP comes from
+	// the X-Forwarded-For header nginx sets). The only middleware the app needs
+	// is panic recovery.
+	handler := recoverer(logger)(mux)
 
-	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: cfg.AllowedOrigins,
-		AllowedMethods: []string{"GET", "POST", "OPTIONS"},
-		AllowedHeaders: []string{"Content-Type"},
-	}))
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.RequestLogger(&slogFormatter{logger: logger}))
-	r.Use(middleware.Recoverer)
-
-	r.Get("/healthz", handlers.Health)
-	r.Get("/robots.txt", handlers.Robots)
-	r.Route("/slate", func(r chi.Router) {
-		r.Get("/*", slateH.Get)
-		r.Post("/*", slateH.Post)
-	})
-	r.Post("/report", reportH.Post)
+	// Listen on a Unix domain socket (no TCP). Remove any stale socket left by a
+	// previous crash, then restrict it to the owner+group so only nginx (in the
+	// same group) can connect.
+	_ = os.Remove(cfg.SocketPath)
+	ln, err := net.Listen("unix", cfg.SocketPath)
+	if err != nil {
+		logger.Error("listen", "err", err, "socket", cfg.SocketPath)
+		os.Exit(1)
+	}
+	if err := os.Chmod(cfg.SocketPath, 0o660); err != nil {
+		logger.Error("chmod socket", "err", err)
+		os.Exit(1)
+	}
 
 	srv := &http.Server{
-		Addr:              cfg.Port,
-		Handler:           r,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -80,9 +79,9 @@ func main() {
 	}
 
 	go func() {
-		logger.Info("listening", "addr", cfg.Port)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("listen", "err", err)
+		logger.Info("listening", "socket", cfg.SocketPath)
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("serve", "err", err)
 			cancel()
 		}
 	}()
@@ -94,34 +93,4 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown", "err", err)
 	}
-}
-
-type slogFormatter struct{ logger *slog.Logger }
-
-func (f *slogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
-	return &slogEntry{logger: f.logger, r: r}
-}
-
-type slogEntry struct {
-	logger *slog.Logger
-	r      *http.Request
-}
-
-func (e *slogEntry) Write(status, bytes int, _ http.Header, elapsed time.Duration, _ any) {
-	e.logger.Info("http",
-		"method", e.r.Method,
-		"path", e.r.URL.Path,
-		"status", status,
-		"bytes", bytes,
-		"ip", handlers.ClientIP(e.r),
-		"dur_ms", elapsed.Milliseconds(),
-	)
-}
-
-func (e *slogEntry) Panic(v any, stack []byte) {
-	e.logger.Error("panic",
-		"err", v,
-		"path", e.r.URL.Path,
-		"stack", string(stack),
-	)
 }

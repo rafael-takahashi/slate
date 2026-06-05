@@ -15,6 +15,3 @@ CREATE TABLE IF NOT EXISTS reports (
     reporter_ip  TEXT NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
-CREATE INDEX IF NOT EXISTS reports_path_idx ON reports (path);
-CREATE INDEX IF NOT EXISTS reports_created_at_idx ON reports (created_at);

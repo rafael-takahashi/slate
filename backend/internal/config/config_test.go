@@ -7,8 +7,7 @@ import (
 
 func TestLoad_MissingDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
-	t.Setenv("PORT", "")
-	t.Setenv("ALLOWED_ORIGINS", "")
+	t.Setenv("SOCKET_PATH", "")
 
 	cfg, err := Load()
 	if err == nil {
@@ -21,18 +20,14 @@ func TestLoad_MissingDatabaseURL(t *testing.T) {
 
 func TestLoad_Defaults(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
-	t.Setenv("PORT", "")
-	t.Setenv("ALLOWED_ORIGINS", "")
+	t.Setenv("SOCKET_PATH", "")
 
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("err: %v", err)
 	}
-	if cfg.Port != ":8080" {
-		t.Fatalf("HTTPAddr = %q", cfg.Port)
-	}
-	if len(cfg.AllowedOrigins) != 1 || cfg.AllowedOrigins[0] != "http://localhost:5173" {
-		t.Fatalf("AllowedOrigins = %v", cfg.AllowedOrigins)
+	if cfg.SocketPath != "/tmp/slate.sock" {
+		t.Fatalf("SocketPath = %q", cfg.SocketPath)
 	}
 	if cfg.DatabaseURL != "postgres://x" {
 		t.Fatalf("DatabaseURL = %q", cfg.DatabaseURL)
@@ -41,23 +36,13 @@ func TestLoad_Defaults(t *testing.T) {
 
 func TestLoad_Overrides(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
-	t.Setenv("PORT", "9000")
-	t.Setenv("ALLOWED_ORIGINS", "http://a,http://b,http://c")
+	t.Setenv("SOCKET_PATH", "/run/slate/slate.sock")
 
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("err: %v", err)
 	}
-	if cfg.Port != ":9000" {
-		t.Fatalf("HTTPAddr = %q", cfg.Port)
-	}
-	want := []string{"http://a", "http://b", "http://c"}
-	if len(cfg.AllowedOrigins) != len(want) {
-		t.Fatalf("AllowedOrigins = %v", cfg.AllowedOrigins)
-	}
-	for i, v := range want {
-		if cfg.AllowedOrigins[i] != v {
-			t.Fatalf("AllowedOrigins[%d] = %q, want %q", i, cfg.AllowedOrigins[i], v)
-		}
+	if cfg.SocketPath != "/run/slate/slate.sock" {
+		t.Fatalf("SocketPath = %q", cfg.SocketPath)
 	}
 }

@@ -3,24 +3,26 @@ package config
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	Port           string
-	DatabaseURL    string
-	AllowedOrigins []string
+	// SocketPath is the Unix domain socket the server listens on. The backend
+	// has no TCP listener: nginx reaches it over this socket, and the socket's
+	// filesystem permissions are the trust boundary. CORS and an IP allow-list
+	// are intentionally absent — the frontend is same-origin and the only
+	// client of this socket is the reverse proxy.
+	SocketPath  string
+	DatabaseURL string
 }
 
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
 	c := &Config{
-		Port:           ":" + getenv("PORT", "8080"),
-		DatabaseURL:    os.Getenv("DATABASE_URL"),
-		AllowedOrigins: strings.Split(getenv("ALLOWED_ORIGINS", "http://localhost:5173"), ","),
+		SocketPath:  getenv("SOCKET_PATH", "/tmp/slate.sock"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
 	}
 	if c.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
