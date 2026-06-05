@@ -27,7 +27,7 @@ func (f *fakeStore) Insert(ctx context.Context, r Report) error {
 
 func postReport(body string) *http.Request {
 	req := httptest.NewRequest("POST", "/report", strings.NewReader(body))
-	req.Header.Set("X-Forwarded-For", "1.2.3.4")
+	req.RemoteAddr = "1.2.3.4:5678"
 	req.Header.Set("Content-Type", "application/json")
 	return req
 }

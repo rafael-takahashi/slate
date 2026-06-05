@@ -1,29 +1,19 @@
 package report
 
 import (
+	"net"
 	"net/http"
-	"strings"
 )
 
-// clientIP returns the client IP as reported by the reverse proxy.
-//
-// The backend listens only on a Unix domain socket, so there is no network peer
-// to inspect (r.RemoteAddr is the socket name, not an address). The socket's
-// filesystem permissions are the trust boundary: anything arriving on it came
-// from nginx, which sets X-Forwarded-For to the real client address. We take the
-// rightmost entry, the hop the proxy itself attached, so a client cannot
-// smuggle a spoofed value by sending its own X-Forwarded-For. Returns "" when
-// the header is absent (e.g. a direct socket probe).
+// clientIP returns the address of the connecting peer, recorded on abuse
+// reports. The backend listens on a plain TCP socket in dev, so the peer
+// address in r.RemoteAddr is the client itself — there is no reverse proxy to
+// consult and no X-Forwarded-For to trust. Returns "" if RemoteAddr has no
+// host part.
 func clientIP(r *http.Request) string {
-	xff := r.Header.Get("X-Forwarded-For")
-	if xff == "" {
-		return ""
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
 	}
-	parts := strings.Split(xff, ",")
-	for i := len(parts) - 1; i >= 0; i-- {
-		if ip := strings.TrimSpace(parts[i]); ip != "" {
-			return ip
-		}
-	}
-	return ""
+	return host
 }

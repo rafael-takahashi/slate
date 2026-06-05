@@ -52,17 +52,9 @@ func main() {
 
 	handler := middleware.Recoverer(logger)(mux)
 
-	if err := os.Remove(cfg.SocketPath); err != nil && !os.IsNotExist(err) {
-		logger.Error("remove socket", "err", err)
-		os.Exit(1)
-	}
-	ln, err := net.Listen("unix", cfg.SocketPath)
+	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
-		logger.Error("listen", "err", err, "socket", cfg.SocketPath)
-		os.Exit(1)
-	}
-	if err := os.Chmod(cfg.SocketPath, 0o660); err != nil {
-		logger.Error("chmod socket", "err", err)
+		logger.Error("listen", "err", err, "addr", cfg.Addr)
 		os.Exit(1)
 	}
 
@@ -75,7 +67,7 @@ func main() {
 	}
 
 	go func() {
-		logger.Info("listening", "socket", cfg.SocketPath)
+		logger.Info("listening", "addr", cfg.Addr)
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("serve", "err", err)
 			cancel()
