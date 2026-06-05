@@ -3,7 +3,7 @@ package report
 import (
 	"errors"
 
-	"github.com/rafael-takahashi/slate/backend/internal/slate"
+	"github.com/rafael-takahashi/slate/backend/slate"
 )
 
 const MaxContextChars = 500

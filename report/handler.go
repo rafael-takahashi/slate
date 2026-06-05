@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/rafael-takahashi/slate/backend/internal/slate"
+	"github.com/rafael-takahashi/slate/backend/slate"
 )
 
 type Store interface {
