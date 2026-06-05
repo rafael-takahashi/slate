@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/rafael-takahashi/slate/backend/internal/config"
-	"github.com/rafael-takahashi/slate/backend/internal/db"
-	"github.com/rafael-takahashi/slate/backend/internal/report"
-	"github.com/rafael-takahashi/slate/backend/internal/slate"
+	"github.com/rafael-takahashi/slate/backend/config"
+	"github.com/rafael-takahashi/slate/backend/db"
+	"github.com/rafael-takahashi/slate/backend/report"
+	"github.com/rafael-takahashi/slate/backend/slate"
 )
 
 func main() {
