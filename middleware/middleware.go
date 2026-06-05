@@ -1,11 +1,11 @@
-package main
+package middleware
 
 import (
 	"log/slog"
 	"net/http"
 )
 
-func recoverer(logger *slog.Logger) func(http.Handler) http.Handler {
+func Recoverer(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {

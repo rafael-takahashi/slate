@@ -13,6 +13,7 @@ import (
 
 	"github.com/rafael-takahashi/slate/backend/config"
 	"github.com/rafael-takahashi/slate/backend/db"
+	"github.com/rafael-takahashi/slate/backend/middleware"
 	"github.com/rafael-takahashi/slate/backend/report"
 	"github.com/rafael-takahashi/slate/backend/slate"
 )
@@ -49,7 +50,7 @@ func main() {
 	mux.HandleFunc("POST /slate/{path...}", slateH.Post)
 	mux.HandleFunc("POST /report", reportH.Post)
 
-	handler := recoverer(logger)(mux)
+	handler := middleware.Recoverer(logger)(mux)
 
 	_ = os.Remove(cfg.SocketPath)
 	ln, err := net.Listen("unix", cfg.SocketPath)

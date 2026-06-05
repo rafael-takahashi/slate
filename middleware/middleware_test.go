@@ -1,4 +1,4 @@
-package main
+package middleware_test
 
 import (
 	"io"
@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/rafael-takahashi/slate/backend/middleware"
 )
 
 func TestRecoverer(t *testing.T) {
@@ -13,7 +15,7 @@ func TestRecoverer(t *testing.T) {
 	panicker := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		panic("boom")
 	})
-	h := recoverer(logger)(panicker)
+	h := middleware.Recoverer(logger)(panicker)
 
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, httptest.NewRequest("GET", "/", nil))
