@@ -110,6 +110,20 @@ func TestPost_ContextTooLong(t *testing.T) {
 	}
 }
 
+func TestPost_ContextLimitCountsRunes(t *testing.T) {
+	// 500 multibyte characters exceed 500 bytes but not 500 runes; the UI
+	// enforces a character limit, so the server must count the same way.
+	body, _ := json.Marshal(request{
+		Path:     "x",
+		Category: "spam",
+		Context:  strings.Repeat("é", MaxContextChars),
+	})
+	rr := serve(&Handler{Store: &fakeStore{}}, postReport(string(body)))
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rr.Code)
+	}
+}
+
 func TestPost_BodyTooLarge(t *testing.T) {
 	big := `{"context":"` + strings.Repeat("a", 9*1024) + `"}`
 	rr := serve(&Handler{Store: &fakeStore{}}, postReport(big))

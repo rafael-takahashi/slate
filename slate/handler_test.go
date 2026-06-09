@@ -102,6 +102,26 @@ func TestGet_NotFoundIsEmpty(t *testing.T) {
 	}
 }
 
+func TestGet_LockedServesTakedownNotice(t *testing.T) {
+	fake := &fakeStore{
+		getFn: func(ctx context.Context, path Path) (Slate, error) {
+			return Slate{Path: path, Content: "abusive content", Version: 9, Locked: true}, nil
+		},
+	}
+	rr := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/slate/foo", nil)
+	newRouter(&Handler{Store: fake}).ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rr.Code)
+	}
+	var got response
+	decodeBody(t, rr.Body, &got)
+	if got.Content != TakedownNotice {
+		t.Fatalf("content = %q, want takedown notice", got.Content)
+	}
+}
+
 func TestGet_InvalidPath(t *testing.T) {
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/slate/foo.bar", nil)

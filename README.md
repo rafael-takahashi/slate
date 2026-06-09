@@ -9,7 +9,7 @@ Inspired by [Dontpad](http://dontpad.com), with a markdown renderer.
 | Layer | Tech |
 |-------|------|
 | Frontend | React 19 + TypeScript + Vite, `react-router-dom`, `marked`, `DOMPurify` |
-| Backend | Go 1.22 stdlib `net/http`, `pgx/v5` |
+| Backend | Go 1.26 stdlib `net/http`, `pgx/v5` |
 | Database | PostgreSQL 17 |
 
 ## Repository layout
@@ -29,7 +29,7 @@ compose.yaml   Local Postgres for development
 
 ### Prerequisites
 
-- Go 1.22+
+- Go 1.26+
 - Node.js 22+
 - Docker (for the local Postgres in `compose.yaml`)
 
@@ -69,6 +69,32 @@ Backend env vars:
 |-----|---------|-------|
 | `ADDR` | `127.0.0.1:8080` | TCP address the server listens on. |
 | `DATABASE_URL` | _(required)_ | Postgres DSN |
+| `REAL_IP_HEADER` | _(empty)_ | Reverse-proxy header trusted to carry the client IP on abuse reports (e.g. `X-Real-IP`). Leave unset unless the backend is reachable only through the proxy — the header is attacker-controlled otherwise. |
+
+Abuse reports older than 90 days are deleted by a daily sweep so reporter IPs
+are not retained indefinitely.
+
+## Deployment
+
+The backend is meant to run behind a reverse proxy (nginx), which owns the
+concerns the app deliberately does not implement:
+
+- **Rate limiting** — the API has no built-in throttle; without one, anonymous
+  writes allow unbounded database growth. Use `limit_req` on the POST routes
+  and return `429` with a `Retry-After` header (the UI already handles both).
+- **Content-Security-Policy** — the app does not set a CSP because the Vite
+  dev server needs inline scripts. Serve the built UI with one as a backstop
+  against sanitizer bypasses, e.g.:
+
+  ```
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+  ```
+- **Client IPs** — set `proxy_set_header X-Real-IP $remote_addr;` and
+  `REAL_IP_HEADER=X-Real-IP` so abuse reports record the real client instead
+  of the proxy. Keep `ADDR` bound to localhost so the header cannot be
+  spoofed by direct connections.
+
+The API itself sets `X-Content-Type-Options: nosniff` on all responses.
 
 ## API
 

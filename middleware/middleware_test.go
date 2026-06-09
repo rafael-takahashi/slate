@@ -10,6 +10,17 @@ import (
 	"github.com/rafael-takahashi/slate/backend/middleware"
 )
 
+func TestSecurityHeaders(t *testing.T) {
+	h := middleware.SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequest("GET", "/", nil))
+	if got := rr.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+}
+
 func TestRecoverer(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	panicker := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

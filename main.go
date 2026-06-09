@@ -18,6 +18,30 @@ import (
 	"github.com/rafael-takahashi/slate/backend/slate"
 )
 
+// reportRetention bounds how long reporter IPs (PII) are kept.
+const reportRetention = 90 * 24 * time.Hour
+
+// sweepReports deletes reports past the retention window, once at startup and
+// then daily, until ctx is cancelled.
+func sweepReports(ctx context.Context, logger *slog.Logger, repo *report.PostgresRepo) {
+	ticker := time.NewTicker(24 * time.Hour)
+	defer ticker.Stop()
+	for {
+		if n, err := repo.DeleteOlderThan(ctx, reportRetention); err != nil {
+			if ctx.Err() == nil {
+				logger.Error("report sweep", "err", err)
+			}
+		} else if n > 0 {
+			logger.Info("report sweep", "deleted", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
@@ -42,15 +66,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	reportRepo := report.NewPostgresRepo(pool)
 	slateH := &slate.Handler{Store: slate.NewPostgresRepo(pool)}
-	reportH := &report.Handler{Store: report.NewPostgresRepo(pool)}
+	reportH := &report.Handler{Store: reportRepo, RealIPHeader: cfg.RealIPHeader}
+
+	go sweepReports(ctx, logger, reportRepo)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /slate/{path...}", slateH.Get)
 	mux.HandleFunc("POST /slate/{path...}", slateH.Post)
 	mux.HandleFunc("POST /report", reportH.Post)
 
-	handler := middleware.Recoverer(logger)(mux)
+	handler := middleware.Recoverer(logger)(middleware.SecurityHeaders(mux))
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {

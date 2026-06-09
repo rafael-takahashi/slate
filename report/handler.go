@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"unicode/utf8"
 
 	"github.com/rafael-takahashi/slate/backend/slate"
 )
@@ -15,6 +16,9 @@ type Store interface {
 
 type Handler struct {
 	Store Store
+	// RealIPHeader, when non-empty, names a reverse-proxy header trusted to
+	// carry the client address. See clientIP.
+	RealIPHeader string
 }
 
 type request struct {
@@ -24,7 +28,7 @@ type request struct {
 }
 
 func (h *Handler) Post(w http.ResponseWriter, r *http.Request) {
-	ip := clientIP(r)
+	ip := clientIP(r, h.RealIPHeader)
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	raw, err := io.ReadAll(r.Body)
@@ -48,7 +52,7 @@ func (h *Handler) Post(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid category", http.StatusBadRequest)
 		return
 	}
-	if len(req.Context) > MaxContextChars {
+	if utf8.RuneCountInString(req.Context) > MaxContextChars {
 		http.Error(w, "context too long", http.StatusBadRequest)
 		return
 	}

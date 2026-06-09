@@ -21,7 +21,15 @@ function utf8Bytes(s: string): number {
 export default function SlatePage() {
   const loc = useLocation()
   const nav = useNavigate()
-  const path = useMemo(() => normalizePath(decodeURIComponent(loc.pathname)), [loc.pathname])
+  const path = useMemo(() => {
+    try {
+      return normalizePath(decodeURIComponent(loc.pathname))
+    } catch {
+      // Malformed percent-encoding; the raw pathname fails isValidPath and
+      // renders the invalid-path screen instead of crashing the tree.
+      return normalizePath(loc.pathname)
+    }
+  }, [loc.pathname])
 
   const [dark, setDark] = useTheme()
   const [sourceView, setSourceView] = useLocalStorage<boolean>('slate.sourceView', true)

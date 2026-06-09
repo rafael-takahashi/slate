@@ -47,6 +47,11 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "storage error", http.StatusInternalServerError)
 		return
 	}
+	if s.Locked {
+		// Locking is the takedown mechanism: never serve the original
+		// content of a locked page, even if it was not overwritten.
+		s.Content = TakedownNotice
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(response{Content: s.Content, Version: s.Version})
